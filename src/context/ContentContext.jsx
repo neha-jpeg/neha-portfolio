@@ -1,51 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { defaultContent } from "../data/defaultContent";
-import { fetchContent, saveContent as persistContent } from "../lib/api";
+import { fetchContent } from "../lib/api";
 
 const ContentContext = createContext(null);
 
 export function ContentProvider({ children }) {
   const [content, setContent] = useState(defaultContent);
   const [loading, setLoading] = useState(true);
-  const [saveStatus, setSaveStatus] = useState(null);
-
-  const loadContent = useCallback(async () => {
-    setLoading(true);
-    const remote = await fetchContent();
-    setContent(remote || defaultContent);
-    setLoading(false);
-  }, []);
 
   useEffect(() => {
-    loadContent();
-  }, [loadContent]);
-
-  const updateContent = useCallback((updater) => {
-    setContent((current) => (typeof updater === "function" ? updater(current) : updater));
-    setSaveStatus(null);
+    fetchContent().then((remote) => {
+      setContent(remote || defaultContent);
+      setLoading(false);
+    });
   }, []);
 
-  const saveContent = useCallback(async () => {
-    const result = await persistContent(content);
-    if (result.ok) {
-      setSaveStatus(result.warning || "Saved successfully.");
-      return true;
-    }
-    setSaveStatus(result.error || "Save failed.");
-    return false;
-  }, [content]);
-
-  const value = useMemo(
-    () => ({
-      content,
-      loading,
-      saveStatus,
-      updateContent,
-      saveContent,
-      reloadContent: loadContent,
-    }),
-    [content, loading, saveStatus, updateContent, saveContent, loadContent],
-  );
+  const value = useMemo(() => ({ content, loading }), [content, loading]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }
